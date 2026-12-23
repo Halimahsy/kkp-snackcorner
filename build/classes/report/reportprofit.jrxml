@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="null" language="groovy" pageWidth="595" pageHeight="842" columnWidth="535" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="a3f677b5-885b-4a86-b85b-5529a37a00ef">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<style name="Title" fontName="Times New Roman" fontSize="50" isBold="true" pdfFontName="Times-Bold"/>
+	<style name="SubTitle" forecolor="#736343" fontName="Arial" fontSize="18"/>
+	<style name="Column header" forecolor="#666666" fontName="Arial" fontSize="12" isBold="true"/>
+	<style name="Detail" fontName="Arial" fontSize="12"/>
+	<style name="Row" mode="Transparent">
+		<conditionalStyle>
+			<conditionExpression><![CDATA[$V{REPORT_COUNT}%2 == 0]]></conditionExpression>
+			<style backcolor="#E6DAC3"/>
+		</conditionalStyle>
+	</style>
+	<queryString language="SQL">
+		<![CDATA[SELECT
+    q.*,
+
+    (
+        SELECT SUM(q2.profit)
+        FROM
+        (
+            SELECT
+                d.report_date,
+                DATE_FORMAT(d.report_date,'%Y-%m') AS ym,
+                IFNULL(s.total_sales,0)-IFNULL(p.total_purchase,0) AS profit
+            FROM
+            (
+                SELECT DATE(invoice_date) report_date FROM invoice
+                UNION
+                SELECT DATE(purchase_date) FROM purchase
+            ) d
+
+            LEFT JOIN
+            (
+                SELECT DATE(invoice_date) report_date,
+                       SUM(grand_total) total_sales
+                FROM invoice
+                GROUP BY DATE(invoice_date)
+            ) s
+            ON d.report_date=s.report_date
+
+            LEFT JOIN
+            (
+                SELECT DATE(purchase_date) report_date,
+                       SUM(total) total_purchase
+                FROM purchase
+                GROUP BY DATE(purchase_date)
+            ) p
+            ON d.report_date=p.report_date
+        ) q2
+        WHERE q2.ym=q.ym
+    ) AS monthly_total
+
+FROM
+(
+    SELECT
+        d.report_date,
+        DATE_FORMAT(d.report_date,'%M %Y') AS month_year,
+        DATE_FORMAT(d.report_date,'%Y-%m') AS ym,
+        IFNULL(s.total_sales,0) total_sales,
+        IFNULL(p.total_purchase,0) total_purchase,
+        IFNULL(s.total_sales,0)-IFNULL(p.total_purchase,0) AS profit
+    FROM
+    (
+        SELECT DATE(invoice_date) report_date FROM invoice
+        UNION
+        SELECT DATE(purchase_date) FROM purchase
+    ) d
+
+    LEFT JOIN
+    (
+        SELECT DATE(invoice_date) report_date,
+               SUM(grand_total) total_sales
+        FROM invoice
+        GROUP BY DATE(invoice_date)
+    ) s
+    ON d.report_date=s.report_date
+
+    LEFT JOIN
+    (
+        SELECT DATE(purchase_date) report_date,
+               SUM(total) total_purchase
+        FROM purchase
+        GROUP BY DATE(purchase_date)
+    ) p
+    ON d.report_date=p.report_date
+) q
+ORDER BY q.report_date;]]>
+	</queryString>
+	<field name="month_year" class="java.lang.String"/>
+	<field name="report_date" class="java.sql.Date"/>
+	<field name="total_sales" class="java.math.BigDecimal"/>
+	<field name="total_purchase" class="java.math.BigDecimal"/>
+	<field name="profit" class="java.math.BigDecimal"/>
+	<field name="monthly_total" class="java.math.BigDecimal"/>
+	<group name="month_year">
+		<groupExpression><![CDATA[$F{month_year}]]></groupExpression>
+		<groupHeader>
+			<band height="37">
+				<frame>
+					<reportElement mode="Opaque" x="-21" y="7" width="597" height="24" forecolor="#B89F7D" backcolor="#F2EBDF" uuid="c394ac4d-4dfd-432e-98a1-7242378898dc"/>
+					<rectangle>
+						<reportElement mode="Opaque" x="21" y="0" width="36" height="24" backcolor="#736343" uuid="ad759d2d-c1b9-478b-aeed-de2bc99f0c3c"/>
+						<graphicElement>
+							<pen lineWidth="0.0"/>
+						</graphicElement>
+					</rectangle>
+					<textField>
+						<reportElement style="SubTitle" x="68" y="0" width="413" height="24" forecolor="#736343" uuid="78b36dc9-4f1a-4457-a8f1-59996ff02070"/>
+						<textElement>
+							<font isBold="true"/>
+						</textElement>
+						<textFieldExpression><![CDATA[$F{month_year}]]></textFieldExpression>
+					</textField>
+				</frame>
+			</band>
+		</groupHeader>
+		<groupFooter>
+			<band height="6"/>
+		</groupFooter>
+	</group>
+	<group name="monthly_total">
+		<groupExpression><![CDATA[$F{monthly_total}]]></groupExpression>
+		<groupFooter>
+			<band height="50">
+				<textField pattern="¤ #,##0">
+					<reportElement style="SubTitle" x="138" y="4" width="322" height="20" uuid="ef50d727-9eb4-409d-8925-c5afb5a08ad3"/>
+					<textElement>
+						<font size="16" isBold="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{monthly_total}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement x="1" y="4" width="137" height="20" forecolor="#736343" uuid="a3cf61cb-2a09-4f3f-ada5-6ac371bb1aaf"/>
+					<textElement>
+						<font fontName="Arial" size="16" isBold="true"/>
+					</textElement>
+					<text><![CDATA[Total Monthly]]></text>
+				</staticText>
+			</band>
+		</groupFooter>
+	</group>
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+	<title>
+		<band height="136" splitType="Stretch">
+			<image>
+				<reportElement x="0" y="0" width="164" height="126" uuid="0f1bc58d-8c30-4149-b5e5-0aa4f32f6773"/>
+				<imageExpression><![CDATA["coffee.jpg"]]></imageExpression>
+			</image>
+			<staticText>
+				<reportElement style="Title" x="203" y="0" width="148" height="62" uuid="e0c070ca-6b54-4964-b170-6ad872c2eb11"/>
+				<textElement verticalAlignment="Middle">
+					<font pdfFontName="Times-Roman"/>
+				</textElement>
+				<text><![CDATA[Profit]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="SubTitle" x="180" y="62" width="195" height="22" uuid="0beacd9f-a7dc-4071-b896-b2fda7428cf4"/>
+				<textElement>
+					<font fontName="Times New Roman" pdfFontName="Times-Roman"/>
+				</textElement>
+				<text><![CDATA[Report Profit by Month]]></text>
+			</staticText>
+			<image>
+				<reportElement x="386" y="-63" width="190" height="199" uuid="3aae613c-0b88-4a3c-b121-71da1843bdf9"/>
+				<imageExpression><![CDATA["coffee_stain.png"]]></imageExpression>
+			</image>
+		</band>
+	</title>
+	<pageHeader>
+		<band splitType="Stretch"/>
+	</pageHeader>
+	<columnHeader>
+		<band height="16" splitType="Stretch">
+			<line>
+				<reportElement positionType="FixRelativeToBottom" x="0" y="15" width="555" height="1" uuid="444f1e0e-f4a0-4e08-9aca-268aa7a3ac57"/>
+				<graphicElement>
+					<pen lineWidth="0.5" lineColor="#999999"/>
+				</graphicElement>
+			</line>
+			<staticText>
+				<reportElement style="Column header" x="0" y="0" width="138" height="15" forecolor="#736343" uuid="09d57d26-9881-4773-91c0-c83099705ad3"/>
+				<text><![CDATA[report_date]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Column header" x="138" y="0" width="138" height="15" forecolor="#736343" uuid="1f9b787f-34cd-4004-9aa1-e7d3b4fbcdf7"/>
+				<text><![CDATA[total_sales]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Column header" x="276" y="0" width="138" height="15" forecolor="#736343" uuid="9fda25a6-4155-4269-a261-5bb5a34762eb"/>
+				<text><![CDATA[total_purchase]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Column header" x="414" y="0" width="138" height="15" forecolor="#736343" uuid="22a51686-9266-4243-8027-216ef312230c"/>
+				<text><![CDATA[profit]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="15" splitType="Stretch">
+			<frame>
+				<reportElement style="Row" mode="Opaque" x="0" y="0" width="555" height="15" uuid="d29fcb0f-9b66-45c4-93a3-37f0fddc56c1"/>
+				<textField isStretchWithOverflow="true">
+					<reportElement style="Detail" x="0" y="0" width="138" height="15" uuid="68b9b387-f839-4894-a46d-44a59fe2fa78"/>
+					<textFieldExpression><![CDATA[$F{report_date}]]></textFieldExpression>
+				</textField>
+				<textField isStretchWithOverflow="true" pattern="¤ #,##0" isBlankWhenNull="true">
+					<reportElement style="Detail" x="138" y="0" width="138" height="15" uuid="256364f6-a62d-46ab-9c4f-e7c3757d6659"/>
+					<textFieldExpression><![CDATA[$F{total_sales}]]></textFieldExpression>
+				</textField>
+				<textField isStretchWithOverflow="true" pattern="¤ #,##0">
+					<reportElement style="Detail" x="276" y="0" width="138" height="15" uuid="5a0b56cd-0aed-41e8-9dfc-8380341cf374"/>
+					<textFieldExpression><![CDATA[$F{total_purchase}]]></textFieldExpression>
+				</textField>
+				<textField isStretchWithOverflow="true" pattern="¤ #,##0">
+					<reportElement style="Detail" x="414" y="0" width="138" height="15" uuid="d04c28c4-f4bc-42a3-827a-16de698ecfd7"/>
+					<textFieldExpression><![CDATA[$F{profit}]]></textFieldExpression>
+				</textField>
+			</frame>
+		</band>
+	</detail>
+	<columnFooter>
+		<band height="45" splitType="Stretch">
+			<line>
+				<reportElement positionType="FixRelativeToBottom" x="0" y="3" width="555" height="1" uuid="c661f17e-42ab-4a56-bbfd-a93d3c30eaae"/>
+				<graphicElement>
+					<pen lineWidth="0.5" lineColor="#999999"/>
+				</graphicElement>
+			</line>
+		</band>
+	</columnFooter>
+	<pageFooter>
+		<band height="25" splitType="Stretch">
+			<frame>
+				<reportElement mode="Opaque" x="-21" y="1" width="597" height="24" forecolor="#D0B48E" backcolor="#F2EBDF" uuid="af1c89bb-8bd6-4c3a-a49b-e6b738b60db2"/>
+				<textField evaluationTime="Report">
+					<reportElement style="Column header" x="533" y="0" width="40" height="20" forecolor="#736343" uuid="edbcad37-2e53-4253-9286-35d3daa547fe"/>
+					<textElement verticalAlignment="Middle">
+						<font size="10" isBold="false"/>
+					</textElement>
+					<textFieldExpression><![CDATA[" " + $V{PAGE_NUMBER}]]></textFieldExpression>
+				</textField>
+				<textField>
+					<reportElement style="Column header" x="453" y="0" width="80" height="20" forecolor="#736343" uuid="bd29f54e-8734-49df-8e64-0f6c345cb1c9"/>
+					<textElement textAlignment="Right" verticalAlignment="Middle">
+						<font size="10" isBold="false"/>
+					</textElement>
+					<textFieldExpression><![CDATA["Page "+$V{PAGE_NUMBER}+" of"]]></textFieldExpression>
+				</textField>
+				<textField pattern="EEEEE dd MMMMM yyyy">
+					<reportElement style="Column header" x="22" y="1" width="197" height="20" forecolor="#736343" uuid="10113378-87f2-48a3-a7fb-206c3388ffee"/>
+					<textElement verticalAlignment="Middle">
+						<font size="10" isBold="false"/>
+					</textElement>
+					<textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+				</textField>
+			</frame>
+		</band>
+	</pageFooter>
+	<summary>
+		<band splitType="Stretch"/>
+	</summary>
+</jasperReport>
